@@ -40,15 +40,20 @@ def main():
             tasks = loadTasks()
 
         elif choice == 4:
+            deleteAllTasks()
+            tasks = loadTasks()
+
+        elif choice == 5:
             print("Bye!\n")
             break
+
         else:
             print("Invalid choice!")
 
 
 def printMenu():
 
-    print("Choose what to do:\n1.Print tasks\n2.Add task\n3.Delete task\n4.Exit\n")
+    print("Choose what to do:\n1.Print tasks\n2.Add task\n3.Delete task\n4.Delete all tasks\n5.Exit\n")
 
 def loadTasks():
 
@@ -129,7 +134,78 @@ def addTask():
         file.write(f"{newTask['priority']}|{newTask['todo']}|{newTask['date']}\n")
 
 def deleteTask():
-    pass
+
+    fileDeleted = -1
+    taskExist = -1
+
+    while (fileDeleted == -1):
+        taskExist = -1
+
+        while (taskExist == -1):
+            print("What is the name of the task? (write X to return back)")
+            taskName = input()
+
+            if(taskName == "X" or taskName == "x"):
+                fileDeleted = 0
+                return fileDeleted
+            
+            #reading the lines
+            with open(FILENAME, "r") as file:
+                lines = file.readlines()
+
+            for line in lines:
+                parts = line.strip().split("|")
+
+                if (len(parts) == 3 and parts[1] == taskName): #check if task found
+                    taskExist = 1
+                    break
+
+            if taskExist == -1:
+                print(f"ERROR: {taskName} does not exist!")
+
+        print(f"""Are you sure you want to delete "{taskName}"?""")
+        choice = input().lower()
+
+        if choice == "yes":
+            with open(FILENAME, "w") as file:
+                for line in lines:
+                    parts = line.strip().split("|")
+
+                    if len(parts) == 3 and parts[1] != taskName: #write the file again BUT with out that specific task
+                        file.write(line)
+
+            print(f"{taskName} was deleted!\n")
+            fileDeleted = 1
+
+        elif choice == "no":
+            print(f"{taskName} was not deleted!\n")
+            fileDeleted = 0
+
+        else:
+            print('ERROR: Invalid choice! (use "yes" or "no")\n')
+
+    return fileDeleted
+
+def deleteAllTasks():
+
+    while True:
+        print("Are you sure you want to delete all your tasks?")
+        choice = input().lower()
+
+        if choice == "yes":
+
+            with open(FILENAME, "w") as file: #opening as "w" already deletes the data that was before
+                pass
+
+            print("All tasks were deleted!\n")
+            break
+
+        elif choice == "no":
+            print("Tasks were not deleted!\n")
+            break
+
+        else:
+            print('ERROR: Invalid choice! (use "yes" or "no")\n')
 
 if __name__ == "__main__":
     main()
