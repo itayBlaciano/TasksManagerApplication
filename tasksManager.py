@@ -1,7 +1,7 @@
 
 import os
 
-# format: priority|to do|DD.MM.YYYY|IsCompleted(default = 0)
+# format: priority|task name|DD.MM.YYYY|IsCompleted(default = 0)
 
 FILENAME = "toDo.txt"
 NUM_OF_ARGUMENTS = 4
@@ -42,6 +42,10 @@ def main():
             addTaskMenu()
             tasks = loadTasks()
 
+        elif choice == 3:
+            editTaskMenu()
+            tasks = loadTasks()
+
         elif choice == 4: #delete one specific task
             deleteTaskMenu()
             tasks = loadTasks()
@@ -65,7 +69,7 @@ def main():
 
 def printMenu():
 
-    print("""========== TODO MANAGER ==========
+    print("""========== TASKS MANAGER ==========
 
 1. Print tasks
 2. Add task
@@ -76,8 +80,7 @@ def printMenu():
 7. Search tasks
 8. Statistics
 9. Exit
-
-=================================""")
+""")
 
 
 def loadTasks():
@@ -98,7 +101,7 @@ def loadTasks():
                 try:
                     task = {
                         "priority": int(parts[0]),
-                        "todo": parts[1],
+                        "taskName": parts[1],
                         "date": parts[2],
                         "isCompleted": int(parts[3])
                     }
@@ -148,7 +151,7 @@ def printTasks(tasks):
                 print(f"\n========== {5-i} - {priorityDict[5-i]} ==========")
 
                 for task in priorityLists[i]:
-                    print(f"{5-i} - {task['todo']} | Due: {task['date']} | Is completed: {bool(task['isCompleted'])}")
+                    print(f"{5-i} - {task['taskName']} | Due: {task['date']} | Is completed: {bool(task['isCompleted'])}")
         print()
     else:
         print("File is empty!\n")
@@ -208,7 +211,7 @@ def addTaskMenu():
 
     newTask = {
         "priority": priority,
-        "todo": task,
+        "taskName": task,
         "date": dateStr,
         "isCompleted": 0 #0 - false
     }
@@ -220,7 +223,7 @@ def addTask(newTask):
 
     try:
         with open(FILENAME, "a") as file:
-            file.write(f"{newTask['priority']}|{newTask['todo']}|{newTask['date']}|{newTask['isCompleted']}\n")
+            file.write(f"{newTask['priority']}|{newTask['taskName']}|{newTask['date']}|{newTask['isCompleted']}\n")
 
     except OSError:
         print(f"ERROR: Could not write to {FILENAME}!\n")
@@ -246,7 +249,7 @@ def deleteTaskMenu():
 
         #check if task exists
         for task in tasks:
-            if task["todo"] == taskName:
+            if task["taskName"] == taskName:
                 taskExist = True
                 break
 
@@ -345,7 +348,7 @@ def markTaskAsCompletedMenu():
 
         #check if the files exist
         for task in tasks:
-            if task["todo"] == taskName:
+            if task["taskName"] == taskName:
                 taskExist = True
                 break
 
@@ -390,6 +393,126 @@ def markTaskAsCompleted(taskName, newStatus):
                 file.write(line)
 
         print(f"{taskName} status was updated!\n")
+
+    except OSError:
+        print(f"ERROR: Could not access {FILENAME}!\n")
+
+
+def editTaskMenu():
+
+    tasks = loadTasks()
+
+    if not(tasks): #if tasks is empty -> file is empty
+        print(f"""ERROR: "{FILENAME}" is empty!\n""")
+        return
+
+    while True: #while loop for "task" input
+        print("What is the name of the task? (write X to return back)")
+        taskName = input()
+
+        #if the user wants to exit the delete menu
+        if taskName.lower() == "x":
+            return
+
+        taskExist = False
+
+        #check if task exists
+        for task in tasks:
+            if task["taskName"] == taskName:
+                taskExist = True
+                break
+
+        if not taskExist:
+            print(f"ERROR: {taskName} does not exist!\n")
+            continue
+
+
+        
+        #check what does the user want to edit
+        editChoice = ""
+        newData = ""
+
+        print("What would you like to edit?")
+        editChoice = input()
+
+        if(editChoice.lower() == "priority"): #if the user want to change the task's priority
+            print("What is the new priority of the task? (1-5)")
+
+            while True: #while loop for "priorty" input
+                try:
+                    newData = int(input())
+
+                except ValueError:
+                    print("ERROR: Invalid priority! Enter a number between 1-5")
+                    continue
+            
+                if(newData > 5 or newData < 1):
+                    print("ERROR: Invalid priority! Enter a number between 1-5")
+                    continue
+                else:
+                    break
+
+        
+        elif(editChoice.lower() == "date"): #if the user want to change the task's date
+            while True: #while loop for "date" input
+                print("When is the new task due? (DD.MM.YYYY)")
+                newData = input()
+            
+                dateList = newData.strip().split(".")
+            
+                if len(dateList) != 3:
+                    print("ERROR: data is invalid!\n")
+                    continue
+            
+                try:
+                    #convert the date (as a string) to integers
+                    for i in range(0, len(dateList)):
+                        dateList[i] = int(dateList[i])
+            
+                except ValueError:
+                    print("ERROR: date is invalid!\n")
+                    continue
+            
+                if dateList[0] <= 0 or dateList[1] <= 0 or dateList[2] <= 0 or dateList[1] > 12 or dateList[0] > 31:
+                    print("ERROR: date is invalid!\n")
+                else:
+                    break
+        else:
+            print('ERROR: Invalid choice! (use "priority" or "date")\n')
+            continue
+
+        break #break for outer loop
+
+    editTask(taskName, editChoice, newData)
+        
+
+def editTask(taskName, editChoice, newData):
+
+    editChoiceIndex = -1
+
+    if(editChoice == "priority"):
+        editChoiceIndex = 0
+
+    elif(editChoice == "date"):
+        editChoiceIndex = 2
+
+    
+    try:
+        with open(FILENAME, "r") as file:
+            lines = file.readlines()
+
+        with open(FILENAME, "w") as file:
+            for line in lines:
+                parts = line.strip().split("|")
+
+                if(len(parts) == NUM_OF_ARGUMENTS and parts[1] == taskName):
+                    parts[editChoiceIndex] = str(newData)
+                    line = "|".join(parts) + "\n"
+                    
+                file.write(line)
+
+                
+        print(f""""{taskName}"'s {editChoice} was changed!\n""")
 
     except OSError:
         print(f"ERROR: Could not access {FILENAME}!\n")
