@@ -1,9 +1,11 @@
 
 import os
+import subprocess
+import datetime as dt
 
 # format: priority|task name|DD.MM.YYYY|IsCompleted(default = 0)
 
-FILENAME = "toDo.txt"
+FILENAME = "tasks.txt"
 NUM_OF_ARGUMENTS = 4
 
 priorityDict = {
@@ -35,14 +37,16 @@ def main():
             print("Invalid choice!\n")
             continue
 
+        clearConsole()
+
         if choice == 1: #print tasks
-            printTasks(tasks)
+            showTasks(tasks)
 
         elif choice == 2: #add task
             addTaskMenu()
             tasks = loadTasks()
 
-        elif choice == 3:
+        elif choice == 3: #edit one specific task (only edits task's priority and date)
             editTaskMenu()
             tasks = loadTasks()
 
@@ -58,6 +62,12 @@ def main():
             markTaskAsCompletedMenu()
             tasks = loadTasks()
 
+        elif choice == 7: #prints the tasks that their dates passed
+            showOverdueTasks(tasks)
+
+        elif choice == 8: #prints the tasks that their dates are the todays date
+            showTodaysTasks(tasks)
+
         elif choice == 9: #exit
             print("Bye!")
             input()
@@ -67,18 +77,23 @@ def main():
             print("Invalid choice!\n")
 
 
+
+def clearConsole():
+    subprocess.run("cls" if os.name == "nt" else "clear", shell=True)
+
+
 def printMenu():
 
     print("""========== TASKS MANAGER ==========
 
-1. Print tasks
+1. Show tasks
 2. Add task
 3. Edit task
 4. Delete task
 5. Delete all tasks
 6. Mark task as completed
-7. Search tasks
-8. Statistics
+7. Show overdue tasks
+8. Show today's tasks
 9. Exit
 """)
 
@@ -99,6 +114,8 @@ def loadTasks():
                     continue
 
                 try:
+                    dt.datetime.strptime(parts[2], "%d.%m.%Y")
+
                     task = {
                         "priority": int(parts[0]),
                         "taskName": parts[1],
@@ -117,7 +134,7 @@ def loadTasks():
     return tasks
 
 
-def printTasks(tasks):
+def showTasks(tasks):
     priority1 = []
     priority2 = []
     priority3 = []
@@ -145,13 +162,17 @@ def printTasks(tasks):
 
 
     if tasks != []:
+
         #print the tasks
         for i in range(len(priorityLists)):
             if priorityLists[i]:
                 print(f"\n========== {5-i} - {priorityDict[5-i]} ==========")
 
+                number = 1
+
                 for task in priorityLists[i]:
-                    print(f"{5-i} - {task['taskName']} | Due: {task['date']} | Is completed: {bool(task['isCompleted'])}")
+                    print(f"{number} - {task['taskName']} | Due: {task['date']} | Is completed: {bool(task['isCompleted'])}")
+                    number += 1
         print()
     else:
         print("File is empty!\n")
@@ -180,32 +201,20 @@ def addTaskMenu():
             continue
         else:
             break
-        
+
 
     while True: #while loop for "date" input
         print("When is the task due? (DD.MM.YYYY)")
         dateStr = input()
 
-        dateList = dateStr.strip().split(".")
-
-        if len(dateList) != 3:
-            print("ERROR: data is invalid!\n")
-            continue
-
         try:
-            #convert the date (as a string) to integers
-            for i in range(0, len(dateList)):
-                dateList[i] = int(dateList[i])
+            taskDate = dt.datetime.strptime(dateStr, "%d.%m.%Y")
+            dateStr = taskDate.strftime("%d.%m.%Y")
+            break
 
         except ValueError:
             print("ERROR: date is invalid!\n")
-            continue
 
-        if dateList[0] <= 0 or dateList[1] <= 0 or dateList[2] <= 0 or dateList[1] > 12 or dateList[0] > 31:
-            print("ERROR: date is invalid!\n")
-
-        else:
-            break
 
     print()
 
@@ -392,7 +401,7 @@ def markTaskAsCompleted(taskName, newStatus):
 
                 file.write(line)
 
-        print(f"{taskName} status was updated!\n")
+        print(f'"{taskName}" status was updated!\n')
 
     except OSError:
         print(f"ERROR: Could not access {FILENAME}!\n")
@@ -433,7 +442,7 @@ def editTaskMenu():
         newData = ""
 
         print("What would you like to edit?")
-        editChoice = input()
+        editChoice = input().lower()
 
         if(editChoice.lower() == "priority"): #if the user want to change the task's priority
             print("What is the new priority of the task? (1-5)")
@@ -457,26 +466,14 @@ def editTaskMenu():
             while True: #while loop for "date" input
                 print("When is the new task due? (DD.MM.YYYY)")
                 newData = input()
-            
-                dateList = newData.strip().split(".")
-            
-                if len(dateList) != 3:
-                    print("ERROR: data is invalid!\n")
-                    continue
-            
+
                 try:
-                    #convert the date (as a string) to integers
-                    for i in range(0, len(dateList)):
-                        dateList[i] = int(dateList[i])
-            
+                    taskDate = dt.datetime.strptime(newData, "%d.%m.%Y")
+                    newData = taskDate.strftime("%d.%m.%Y")
+                    break
+
                 except ValueError:
                     print("ERROR: date is invalid!\n")
-                    continue
-            
-                if dateList[0] <= 0 or dateList[1] <= 0 or dateList[2] <= 0 or dateList[1] > 12 or dateList[0] > 31:
-                    print("ERROR: date is invalid!\n")
-                else:
-                    break
         else:
             print('ERROR: Invalid choice! (use "priority" or "date")\n')
             continue
@@ -517,6 +514,77 @@ def editTask(taskName, editChoice, newData):
     except OSError:
         print(f"ERROR: Could not access {FILENAME}!\n")
 
+
+def showOverdueTasks(tasks):
+
+    if tasks != []:
+
+        todaysDate = dt.date.today()
+        overdueTaskFound = False
+
+        for task in tasks:
+            taskDate = dt.datetime.strptime(task["date"], "%d.%m.%Y").date()
+
+
+            if(taskDate < todaysDate and task["isCompleted"] == False):
+                overdueTaskFound = True
+                break
+
+        if(overdueTaskFound == True):
+            print(f"\n========== overdue tasks ==========")
+
+            number = 1;
+
+            for task in tasks:
+                taskDate = dt.datetime.strptime(task["date"], "%d.%m.%Y").date()
+
+                if(taskDate < todaysDate and task["isCompleted"] == False):
+                    print(f"{number} - {task['taskName']} | Due: {task['date']} | Is completed: {bool(task['isCompleted'])}")
+                    number += 1
+
+        elif(overdueTaskFound == False):
+            print("You have no overdue task!")
+        
+        print()
+
+    else:
+        print("File is empty!\n")
+    
+
+def showTodaysTasks(tasks):
+
+    if tasks != []:
+
+        todaysDate = dt.date.today()
+        todayTaskFound = False
+
+        for task in tasks:
+            taskDate = dt.datetime.strptime(task["date"], "%d.%m.%Y").date()
+        
+            if(taskDate == todaysDate and task["isCompleted"] == False):
+                todayTaskFound = True
+                break
+
+        if(todayTaskFound == True):
+            print(f"\n========== Today's tasks ==========")
+
+            number = 1;
+
+            for task in tasks:
+                taskDate = dt.datetime.strptime(task["date"], "%d.%m.%Y").date()
+
+                if(taskDate == todaysDate and task["isCompleted"] == False):
+                    print(f"{number} - {task['taskName']} | Due: {task['date']} | Is completed: {bool(task['isCompleted'])}")
+                    number += 1
+
+        elif(todayTaskFound == False):
+            print("You have no task for today's date!")
+        
+        print()
+
+    else:
+        print("File is empty!\n")
+    
 
 if __name__ == "__main__":
     main()
