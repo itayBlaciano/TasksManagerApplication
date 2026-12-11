@@ -17,7 +17,7 @@ priorityDict = {
 
 def main():
 
-    if os.path.exists(FILENAME):
+    if os.path.exists(FILENAME): #check for toDo.txt
         print("Found file\n")
     else:
         print("File not found!\nCreating new file\n")
@@ -25,13 +25,13 @@ def main():
     tasks = loadTasks()
     choice = 0
 
-    while True:
+    while True:     #main loop
         printMenu()
 
         try:
             choice = int(input("Choose an option: "))
 
-        except ValueError:
+        except ValueError:  
             print("Invalid choice!\n")
             continue
 
@@ -39,23 +39,23 @@ def main():
             printTasks(tasks)
 
         elif choice == 2: #add task
-            addTask()
+            addTaskMenu()
             tasks = loadTasks()
 
         elif choice == 4: #delete one specific task
-            deleteTask()
+            deleteTaskMenu()
             tasks = loadTasks()
 
         elif choice == 5: #delete all tasks in file
-            deleteAllTasks()
+            deleteAllTasksMenu()
             tasks = loadTasks()
 
         elif choice == 6: #set one specific task as completed
-            markTaskAsCompleted()
+            markTaskAsCompletedMenu()
             tasks = loadTasks()
 
         elif choice == 9: #exit
-            print("Bye!\n")
+            print("Bye!")
             input()
             break
 
@@ -88,6 +88,7 @@ def loadTasks():
         with open(FILENAME, "a+") as file:
             file.seek(0)
 
+            #read the lines in the file
             for line in file:
                 parts = line.strip().split("|")
 
@@ -108,33 +109,40 @@ def loadTasks():
                 tasks.append(task)
 
     except OSError:
-        print(f"ERROR: Could not open {FILENAME}!")
+        print(f"ERROR: Could not open {FILENAME}!\n")
 
     return tasks
 
 
 def printTasks(tasks):
-    priority5 = []
-    priority4 = []
-    priority3 = []
-    priority2 = []
     priority1 = []
+    priority2 = []
+    priority3 = []
+    priority4 = []
+    priority5 = []
 
+    #reading the tasks and sorts it by priority
     for task in tasks:
         if task["priority"] == 5:
             priority5.append(task)
+
         elif task["priority"] == 4:
             priority4.append(task)
+
         elif task["priority"] == 3:
             priority3.append(task)
+
         elif task["priority"] == 2:
             priority2.append(task)
+
         elif task["priority"] == 1:
             priority1.append(task)
 
     priorityLists = [priority5, priority4, priority3, priority2, priority1]
 
+
     if tasks != []:
+        #print the tasks
         for i in range(len(priorityLists)):
             if priorityLists[i]:
                 print(f"\n========== {5-i} - {priorityDict[5-i]} ==========")
@@ -146,29 +154,32 @@ def printTasks(tasks):
         print("File is empty!\n")
 
 
-def addTask():
+def addTaskMenu():
     print("What is your task?")
     task = input()
 
-    while "|" in task: #while loop for task
+    while "|" in task: #while loop for "task" input
         print("ERROR: Task cannot contain '|'. Please try again!")
         task = input()
 
+
     print("What is the priority of the task? (1-5)")
 
-    while True: #while loop for priorty
+    while True: #while loop for "priorty" input
         try:
             priority = int(input())
         except ValueError:
-            print("Invalid priority! Enter a number between 1-5")
+            print("ERROR: Invalid priority! Enter a number between 1-5")
             continue
 
-        if 1 <= priority <= 5:
+        if(priority > 5 or priority < 1):
+            print("ERROR: Invalid priority! Enter a number between 1-5")
+            continue
+        else:
             break
+        
 
-        print("Invalid priority! Enter a number between 1-5")
-
-    while True: #while loop for date
+    while True: #while loop for "date" input
         print("When is the task due? (DD.MM.YYYY)")
         dateStr = input()
 
@@ -179,8 +190,10 @@ def addTask():
             continue
 
         try:
+            #convert the date (as a string) to integers
             for i in range(0, len(dateList)):
                 dateList[i] = int(dateList[i])
+
         except ValueError:
             print("ERROR: date is invalid!\n")
             continue
@@ -200,84 +213,119 @@ def addTask():
         "isCompleted": 0 #0 - false
     }
 
+    addTask(newTask)
+
+
+def addTask(newTask):
+
     try:
         with open(FILENAME, "a") as file:
             file.write(f"{newTask['priority']}|{newTask['todo']}|{newTask['date']}|{newTask['isCompleted']}\n")
 
     except OSError:
-        print(f"ERROR: Could not write to {FILENAME}!")
+        print(f"ERROR: Could not write to {FILENAME}!\n")
 
 
-def deleteTask():
-
-    taskDeleted = -1
-    taskExist = -1
+def deleteTaskMenu():
 
     tasks = loadTasks()
 
-    if not(tasks):
+    if not(tasks): #if tasks is empty -> file is empty
         print(f"""ERROR: "{FILENAME}" is empty!\n""")
-        return taskDeleted
+        return
 
-    while taskDeleted == -1:
-        taskExist = -1
+    while True: #while loop for "task" input
+        print("What is the name of the task? (write X to return back)")
+        taskName = input()
 
-        while taskExist == -1:
-            print("What is the name of the task? (write X to return back)")
-            taskName = input()
+        #if the user wants to exit the delete menu
+        if taskName.lower() == "x":
+            return
 
-            if taskName == "X" or taskName == "x":
-                taskDeleted = 0
-                return taskDeleted
+        taskExist = False
 
-            #reading the lines
-            try:
-                with open(FILENAME, "r") as file:
-                    lines = file.readlines()
-            except OSError:
-                print(f"ERROR: Could not read {FILENAME}!")
-                return taskDeleted
+        #check if task exists
+        for task in tasks:
+            if task["todo"] == taskName:
+                taskExist = True
+                break
 
-            for line in lines:
-                parts = line.strip().split("|")
+        if not taskExist:
+            print(f"ERROR: {taskName} does not exist!\n")
+            continue
 
-                if len(parts) == NUM_OF_ARGUMENTS and parts[1] == taskName: #check if task found
-                    taskExist = 1
-                    break
-
-            if taskExist == -1:
-                print(f"ERROR: {taskName} does not exist!")
-
+        
         print(f"""Are you sure you want to delete "{taskName}"?""")
         choice = input().lower()
 
         if choice == "yes":
-            try:
-                with open(FILENAME, "w") as file:
-                    for line in lines:
-                        parts = line.strip().split("|")
-
-                        if len(parts) == NUM_OF_ARGUMENTS and parts[1] != taskName: #write the file again BUT with out that specific task
-                            file.write(line)
-
-                print(f"{taskName} was deleted!\n")
-                taskDeleted = 1
-
-            except OSError:
-                print(f"ERROR: Could not write to {FILENAME}!")
-                return taskDeleted
+            deleteTask(taskName)
+            return
 
         elif choice == "no":
             print(f"{taskName} was not deleted!\n")
-            taskDeleted = 0
+            return
 
         else:
             print('ERROR: Invalid choice! (use "yes" or "no")\n')
 
-    return taskDeleted
+
+def deleteTask(taskName):
+
+    try:
+        with open(FILENAME, "r") as file:
+            lines = file.readlines()
+
+        with open(FILENAME, "w") as file:
+            for line in lines:
+                parts = line.strip().split("|")
+
+                if len(parts) == NUM_OF_ARGUMENTS and parts[1] != taskName:
+                    file.write(line)
+
+        print(f"{taskName} was deleted!\n")
+
+    except OSError:
+        print(f"ERROR: Could not access {FILENAME}!\n")
+
+
+def deleteAllTasksMenu():
+
+    tasks = loadTasks()
+
+    if not(tasks):  #if tasks is empty -> file is empty
+        print(f"""ERROR: "{FILENAME}" is empty!\n""")
+        return
+
+    while True:     #while loop for the "choice" input
+        print("Are you sure you want to delete all your tasks?")
+        choice = input().lower()
+
+        if choice == "yes":
+            deleteAllTasks()
+            return
+
+        elif choice == "no":
+            print("Tasks were not deleted!\n")
+            return
+
+        else:
+            print('ERROR: Invalid choice! (use "yes" or "no")\n')
 
 
 def deleteAllTasks():
+
+    try:
+        with open(FILENAME, "w") as file: #opening as "w" already deletes the data that was before
+            pass
+
+        print("All tasks were deleted!\n")
+
+    except OSError:
+        print(f"ERROR: Could not write to {FILENAME}!\n")
+
+
+def markTaskAsCompletedMenu():
 
     tasks = loadTasks()
 
@@ -285,70 +333,28 @@ def deleteAllTasks():
         print(f"""ERROR: "{FILENAME}" is empty!\n""")
         return
 
-    while True:
-        print("Are you sure you want to delete all your tasks?")
-        choice = input().lower()
+    while True: #while loop for "task" name input
+        print("What is the name of the task? (write X to return back)")
+        taskName = input()
 
-        if choice == "yes":
+        #if the user want to exit
+        if taskName.lower() == "x":
+            return
 
-            try:
-                with open(FILENAME, "w") as file: #opening as "w" already deletes the data that was before
-                    pass
+        taskExist = False
 
-                print("All tasks were deleted!\n")
+        #check if the files exist
+        for task in tasks:
+            if task["todo"] == taskName:
+                taskExist = True
                 break
 
-            except OSError:
-                print(f"ERROR: Could not write to {FILENAME}!")
-                break
-
-        elif choice == "no":
-            print("Tasks were not deleted!\n")
-            break
-
-        else:
-            print('ERROR: Invalid choice! (use "yes" or "no")\n')
+        if not taskExist:
+            print(f"ERROR: {taskName} does not exist!\n")
+            continue
 
 
-def markTaskAsCompleted():
-    taskStatusChanged = -1
-    taskExist = -1
-
-    tasks = loadTasks()
-
-    if not(tasks):
-        print(f"""ERROR: "{FILENAME}" is empty!\n""")
-        return taskStatusChanged
-
-    while taskStatusChanged == -1:
-        taskExist = -1
-
-        while taskExist == -1:
-            print("What is the name of the task? (write X to return back)")
-            taskName = input()
-
-            if taskName == "X" or taskName == "x":
-                return 0
-
-            try:
-                with open(FILENAME, "r") as file:
-                    lines = file.readlines()
-
-            except OSError:
-                print(f"ERROR: Could not read {FILENAME}!\n")
-                return taskStatusChanged
-
-            for line in lines:
-                parts = line.strip().split("|")
-
-                if len(parts) == NUM_OF_ARGUMENTS and parts[1] == taskName:
-                    taskExist = 1
-                    break
-
-            if taskExist == -1:
-                print(f"ERROR: {taskName} does not exist!\n")
-
-        while(True):
+        while True:     #while loop for the "choice" input
             print(f"""Is "{taskName}" completed? (yes/no)""")
             choice = input().lower()
 
@@ -363,27 +369,31 @@ def markTaskAsCompleted():
             else:
                 print('ERROR: Invalid choice! (use "yes" or "no")\n')
 
-        try:
-            with open(FILENAME, "w") as file:
-                for line in lines:
-                    parts = line.strip().split("|")
+        markTaskAsCompleted(taskName, newStatus)
+        return
 
-                    if len(parts) == NUM_OF_ARGUMENTS and parts[1] == taskName:
-                        parts[3] = str(newStatus)
-                        line = "|".join(parts) + "\n"
 
-                    file.write(line)
+def markTaskAsCompleted(taskName, newStatus):
 
-            print(f"{taskName} status was updated!\n")
-            taskStatusChanged = 1
+    try:
+        with open(FILENAME, "r") as file:
+            lines = file.readlines()
 
-        except OSError:
-            print(f"ERROR: Could not write to {FILENAME}!")
-            return taskStatusChanged
+        with open(FILENAME, "w") as file:
+            for line in lines:
+                parts = line.strip().split("|")
 
-    return taskStatusChanged
+                if len(parts) == NUM_OF_ARGUMENTS and parts[1] == taskName:
+                    parts[3] = str(newStatus)
+                    line = "|".join(parts) + "\n"
 
-    
-    
+                file.write(line)
+
+        print(f"{taskName} status was updated!\n")
+
+    except OSError:
+        print(f"ERROR: Could not access {FILENAME}!\n")
+
+
 if __name__ == "__main__":
     main()
